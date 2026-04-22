@@ -253,27 +253,27 @@ def blt_outline(x:int, y:int, img:int, u:int, v:int, w:int, h:int, col:int, flip
 def left(player_number:int)-> bool:
     if player_number == 1:
         return pyxel.btn(pyxel.KEY_A) or pyxel.btn(pyxel.KEY_Q) or pyxel.btnv(pyxel.GAMEPAD1_AXIS_LEFTX) < -8000
-    return pyxel.btn(pyxel.KEY_LEFT) or pyxel.btnv(pyxel.GAMEPAD2_AXIS_LEFTX) < -8000
+    return pyxel.btn(pyxel.KEY_LEFT) or pyxel.btnv(pyxel.GAMEPAD3_AXIS_LEFTX) < -8000
 
 def right(player_number:int)-> bool:
     if player_number == 1:
         return pyxel.btn(pyxel.KEY_D) or pyxel.btnv(pyxel.GAMEPAD1_AXIS_LEFTX) > 8000
-    return pyxel.btn(pyxel.KEY_RIGHT) or pyxel.btnv(pyxel.GAMEPAD2_AXIS_LEFTX) > 8000
+    return pyxel.btn(pyxel.KEY_RIGHT) or pyxel.btnv(pyxel.GAMEPAD3_AXIS_LEFTX) > 8000
 
 def jump(player_number:int)-> bool:
     if player_number == 1:
         return pyxel.btnp(pyxel.KEY_Z) or pyxel.btnp(pyxel.KEY_W) or pyxel.btnp(pyxel.GAMEPAD1_BUTTON_A)
-    return pyxel.btnp(pyxel.KEY_UP) or pyxel.btnp(pyxel.GAMEPAD2_BUTTON_A)
+    return pyxel.btnp(pyxel.KEY_UP) or pyxel.btnp(pyxel.GAMEPAD3_BUTTON_A)
 
 def interact(player_number:int)-> bool:
     if player_number == 1:
         return pyxel.btnp(pyxel.KEY_S) or pyxel.btnp(pyxel.GAMEPAD1_BUTTON_X)
-    return pyxel.btnp(pyxel.KEY_DOWN) or pyxel.btnp(pyxel.GAMEPAD2_BUTTON_X)
+    return pyxel.btnp(pyxel.KEY_DOWN) or pyxel.btnp(pyxel.GAMEPAD3_BUTTON_X)
 
 def crouch(player_number:int)-> bool:
     if player_number == 1:
         return pyxel.btn(pyxel.KEY_S) or pyxel.btn(pyxel.GAMEPAD1_BUTTON_X)
-    return pyxel.btn(pyxel.KEY_DOWN) or pyxel.btn(pyxel.GAMEPAD2_BUTTON_X)
+    return pyxel.btn(pyxel.KEY_DOWN) or pyxel.btn(pyxel.GAMEPAD3_BUTTON_X)
 
 #? -------------------- CONSTANTS -------------------- ?#
 
@@ -302,7 +302,8 @@ class Game:
         self.particle_manager = ParticleManager()
         t = random.choice([False, True])
         self.player_1 = Player(10, 10, 1, t)
-        self.player_2 = Player(262, 160, 2, not t)
+        self.player_2 = Player(262, 152, 2, not t)
+        self.timer = CountdownTimer(60)
 
         #? Run
         self.pyxel_manager.run()
@@ -326,8 +327,9 @@ class Game:
         pyxel.cls(0)
 
     def update_game(self):
-        self.player_1.update(self.player_2)
-        self.player_2.update(self.player_1)
+        if self.timer.get_timer() > 0:
+            self.player_1.update(self.player_2)
+            self.player_2.update(self.player_1)
         self.particle_manager.update()
         self.background.update()
 
@@ -335,7 +337,8 @@ class Game:
             self.particle_manager = ParticleManager()
             t = random.choice([False, True])
             self.player_1 = Player(10, 10, 1, t)
-            self.player_2 = Player(262, 160, 2, not t)
+            self.player_2 = Player(262, 152, 2, not t)
+            self.timer.restart()
 
         #? Teleporters
         for teleporter in TELEPORTERS.values():
@@ -364,6 +367,16 @@ class Game:
                     else:
                         pyxel.tilemaps[0].pset(tx, ty, lever_info[1])
 
+        if self.timer.get_timer() == 0:
+            self.pyxel_manager.shake_camera(4, 0.1)
+            for _ in range(20):
+                x = self.player_1.x + 4 if self.player_1.tagger else self.player_2.x + 4
+                y = self.player_1.y + 4 if self.player_1.tagger else self.player_2.y + 4
+                w = random.randint(1, 10)
+                s = random.uniform(0.2, 0.5)
+                tx, ty = x + random.randint(-4, 4), y + random.randint(-4, 4)
+                self.particle_manager.add_particle(OvalParticle(x, y, w, w, [25, 9, 10, 11, 12], 100, s, (tx, ty), dither_duration=10))
+
     def draw_game(self):
         pyxel.cls(0)
         self.background.draw()
@@ -372,6 +385,9 @@ class Game:
         self.player_2.draw()
         pyxel.bltm(0, 0, 0, 0, 0, 280, 176, 0)
         self.particle_manager.draw()
+
+        if self.timer.get_timer() >= 0:
+            self.timer.draw(140, 5, 20, 1, ANCHOR_TOP)
 
 if __name__ == "__main__":
     Game()
